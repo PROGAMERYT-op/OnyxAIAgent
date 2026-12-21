@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Onyx — enable microphone</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(1200px 600px at 50% -10%, #0b2a4a 0%, #0C0C0E 60%); color: #F0F0F2; font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .card { width: min(440px, 92vw); padding: 36px 32px; text-align: center; background: rgba(26, 26, 30, .8); border: 1px solid rgba(0, 150, 255, .25); border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); animation: rise .5s cubic-bezier(.2, .9, .3, 1.2); }
+    @keyframes rise { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+    .mic { width: 84px; height: 84px; margin: 0 auto 18px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #0096FF, #00C6FF); box-shadow: 0 0 0 0 rgba(0, 170, 255, .6); animation: ring 1.8s infinite; }
+    @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(0, 170, 255, .55); } 100% { box-shadow: 0 0 0 26px rgba(0, 170, 255, 0); } }
+    .ok .mic { background: linear-gradient(135deg, #10B981, #34D399); animation: none; }
+    .bad .mic { background: linear-gradient(135deg, #EF4444, #F87171); animation: none; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    p { margin: 0 0 18px; color: #A1A1AA; }
+    button { font: inherit; font-weight: 700; color: #fff; background: linear-gradient(135deg, #0096FF, #00C6FF); border: 0; border-radius: 999px; padding: 11px 26px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+    button:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0, 150, 255, .35); }
+    small { display: block; margin-top: 16px; color: #6B6B75; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="mic">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+    </div>
+    <h1 id="title">Let Onyx hear you</h1>
+    <p id="msg">Chrome only asks for microphone access in a normal tab, so this page asks once. After that you can talk to Onyx from the side panel.</p>
+    <button id="allow">Allow microphone</button>
+    <small>Speech is turned into text by your browser's speech service, or by your own AI provider if that isn't available (only what you say is sent). Onyx never stores audio.</small>
+  </div>
+  <script src="mic-permission.js"></script>
+</body>
+</html>

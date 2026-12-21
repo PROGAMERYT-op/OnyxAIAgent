@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Onyx AI Agent",
+  "version": "3.1.0",
+  "description": "A fast, voice-ready AI agent that operates web pages for you. Supports Groq, OpenRouter, Gemini, OpenAI and self-hosted (OpenAI-compatible) APIs.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab",
+    "sidePanel",
+    "scripting",
+    "storage",
+    "unlimitedStorage",
+    "tabs",
+    "debugger",
+    "notifications",
+    "contextMenus",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+O"
+      },
+      "description": "Open the Onyx AI Agent side panel"
+    },
+    "start-voice": {
+      "suggested_key": {
+        "default": "Alt+Shift+V"
+      },
+      "description": "Talk to Onyx (opens the panel and starts listening)"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "Onyx AI Agent (Alt+Shift+O)"
+  }
+}

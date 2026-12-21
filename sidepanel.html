@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Onyx AI Agent</title>
+  <!-- No external fonts: the panel makes no network requests of its own. -->
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+
+  <!-- ====== SCREEN 1: WELCOME ====== -->
+  <div id="screen-welcome" class="screen active">
+    <div class="welcome-wrapper">
+      <div class="onyx-topbar">
+        <div class="onyx-logo-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="#0096FF"/><path d="M2 17l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none"/><path d="M2 12l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none" opacity="0.6"/></svg>
+          <span>Onyx AI</span>
+        </div>
+        <span class="version-tag">V3.1.0</span>
+      </div>
+      <div class="welcome-hero">
+        <div class="hero-orb">
+          <div class="orb-glow"></div>
+          <div class="orb-core">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 2l2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4z" fill="#0096FF" opacity="0.8"/><path d="M18 10l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2z" fill="#0096FF" opacity="0.5"/></svg>
+          </div>
+        </div>
+        <h1 class="welcome-title">Onyx AI Agent</h1>
+        <p class="welcome-subtitle">Describe a task in plain English. Onyx reads the page, plans, clicks, types and navigates for you — and asks before anything risky.</p>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card"><div class="feature-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" fill="#0096FF"/><path d="M12 2v4m0 12v4m10-10h-4M6 12H2" stroke="#0096FF" stroke-width="1.5"/></svg></div><span class="feature-label">PLANS &amp; ACTS</span></div>
+        <div class="feature-card"><div class="feature-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#0096FF" opacity="0.3" stroke="#0096FF" stroke-width="1.5"/></svg></div><span class="feature-label">ASKS FIRST</span></div>
+        <div class="feature-card"><div class="feature-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="#0096FF" opacity="0.3" stroke="#0096FF" stroke-width="1.5"/></svg></div><span class="feature-label">LOOPS &amp; MACROS</span></div>
+        <div class="feature-card"><div class="feature-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2" stroke="#0096FF" stroke-width="1.5"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="#0096FF" stroke-width="1.5"/></svg></div><span class="feature-label">LOCAL-FIRST</span></div>
+      </div>
+      <button class="btn-get-started" id="btn-get-started">Get Started <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-7-7l7 7-7 7"/></svg></button>
+      <p class="powered-by">BRING YOUR OWN MODEL · GROQ · OPENROUTER · GEMINI · OPENAI · LOCAL</p>
+    </div>
+  </div>
+
+  <!-- ====== SCREEN 2: AUTH ====== -->
+  <div id="screen-auth" class="screen">
+    <div class="auth-wrapper">
+      <div class="onyx-topbar">
+        <div class="onyx-logo-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="#0096FF"/><path d="M2 17l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none"/><path d="M2 12l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none" opacity="0.6"/></svg>
+          <span>Onyx AI</span>
+        </div>
+      </div>
+      <div class="auth-header">
+        <span class="auth-label">— SETUP</span>
+        <h1 class="auth-title">Connect your<br><span class="accent-text">model.</span></h1>
+        <p class="auth-desc">Pick a provider and paste your key. Requests go straight from your browser to that provider.</p>
+      </div>
+      <div class="security-badges">
+        <div class="badge-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2" stroke="#0096FF" stroke-width="1.5"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="#0096FF" stroke-width="1.5"/></svg>
+          <div><strong>Stored on this device</strong><small>Keys live in Chrome's local extension storage (not encrypted, never synced)</small></div>
+        </div>
+        <div class="badge-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#0096FF" opacity="0.2" stroke="#0096FF" stroke-width="1.5"/><path d="M9 12l2 2 4-4" stroke="#0096FF" stroke-width="2"/></svg>
+          <div><strong>No middle-man</strong><small>No telemetry, no Onyx servers</small></div>
+        </div>
+      </div>
+      <div class="auth-form-card">
+        <div class="form-field">
+          <label class="field-label" for="auth-provider">PROVIDER</label>
+          <div class="select-wrapper">
+            <select id="auth-provider" class="onyx-select">
+              <option value="groq">Groq (ultra-fast)</option>
+              <option value="openrouter">OpenRouter (hundreds of models)</option>
+              <option value="gemini">Gemini (free tier, vision)</option>
+              <option value="openai">OpenAI</option>
+              <option value="custom">Self-hosted / local (OpenAI-compatible)</option>
+            </select>
+            <svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+        </div>
+        <div class="form-field hidden" id="auth-baseurl-field">
+          <label class="field-label" for="auth-baseurl">BASE URL</label>
+          <input type="text" id="auth-baseurl" class="onyx-input" placeholder="http://localhost:11434" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="form-field">
+          <label class="field-label" id="auth-key-label" for="auth-apikey">API KEY</label>
+          <div class="input-with-icon">
+            <input type="password" id="auth-apikey" class="onyx-input" placeholder="sk-..." autocomplete="off" spellcheck="false">
+            <button class="input-icon-btn" id="auth-toggle-key" title="Show/hide key" aria-label="Show or hide key"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="auth-model-input">MODEL</label>
+          <input type="text" id="auth-model-input" class="onyx-input" placeholder="Search models or type a model id" autocomplete="off" spellcheck="false">
+          <div id="auth-model-area" class="model-chips-area">
+            <div class="loading-spinner-sm"><span>Enter your key to load models</span></div>
+          </div>
+        </div>
+      </div>
+      <button class="btn-connect" id="btn-connect-agent">Connect Agent <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-7-7l7 7-7 7"/></svg></button>
+      <div id="auth-error" class="auth-error-msg hidden"></div>
+    </div>
+  </div>
+
+  <!-- ====== SCREEN 3: CHAT ====== -->
+  <div id="screen-chat" class="screen">
+    <div class="chat-header">
+      <div class="header-left">
+        <div class="onyx-logo-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="#0096FF"/><path d="M2 17l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none"/><path d="M2 12l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none" opacity="0.6"/></svg>
+          <span>Onyx AI</span>
+        </div>
+        <span class="header-model" id="header-model-name" style="display:none"></span>
+      </div>
+      <div class="header-right">
+        <button class="btn-icon-header" id="btn-export-chat" title="Export chat as Markdown" aria-label="Export chat as Markdown">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        </button>
+        <button class="btn-icon-header" id="btn-new-chat" title="New Chat" aria-label="Start a new chat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="plan-card hidden" id="plan-card">
+      <button class="plan-header" id="plan-toggle" aria-expanded="true">
+        <span>🗺️ Plan</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <ol class="plan-list" id="plan-list"></ol>
+    </div>
+
+    <div class="chat-messages" id="chat-messages" aria-live="polite" role="log">
+      <div class="chat-welcome" id="chat-welcome">
+        <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+        <h1 class="greeting-title"><span id="greeting-text">Hello,</span><br><span class="accent-text">What's the play?</span></h1>
+        <p class="greeting-sub">Ready to assist with any task on this page. You can also send guidance while it works.</p>
+        <div class="example-commands">
+          <button class="example-chip" data-cmd="Summarize this page in 5 bullet points">Summarize page</button>
+          <button class="example-chip" data-cmd="Find the search box, search for 'AI news' and open the first result">Search for something</button>
+          <button class="example-chip" data-cmd="Extract the main table on this page as Markdown and copy it to my clipboard">Extract a table</button>
+          <button class="example-chip" data-cmd="Fill out the form on this page with realistic test data, but don't submit it">Fill a form</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-bar hidden" id="status-bar" aria-live="polite" role="status" data-state="thinking">
+      <div class="status-indicator">
+        <div class="agent-orb" aria-hidden="true"><span></span></div>
+        <span id="status-text" class="status-text">Working...</span>
+      </div>
+      <div class="status-actions">
+        <button class="btn-pause" id="btn-pause-agent" aria-label="Pause agent" title="Pause (or just use the page — Onyx yields to you)">
+          <svg class="ico-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          <svg class="ico-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="btn-stop" id="btn-stop-agent" aria-label="Stop agent" title="Stop (Esc twice on the page)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          Stop
+        </button>
+      </div>
+      <div class="status-progress" aria-hidden="true"></div>
+    </div>
+
+    <!-- HITL Permission Modal -->
+    <div class="permission-modal hidden" id="permission-modal" role="dialog" aria-modal="true" aria-labelledby="permission-title">
+      <div class="permission-card">
+        <div class="permission-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#FBBF24" opacity="0.2" stroke="#FBBF24" stroke-width="1.5"/><path d="M12 8v4m0 4h.01" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <h3 class="permission-title" id="permission-title">Agent Requests Permission</h3>
+        <p class="permission-reason" id="permission-reason">The agent wants to perform a sensitive action.</p>
+        <p class="permission-planned" id="permission-planned"></p>
+        <ul class="permission-list hidden" id="permission-list"></ul>
+        <div class="permission-actions">
+          <button class="btn-permission-reject" id="btn-permission-reject">Reject</button>
+          <button class="btn-permission-approve" id="btn-permission-approve">Approve</button>
+        </div>
+        <button class="btn-permission-all" id="btn-permission-approve-all">Approve all for this task</button>
+      </div>
+    </div>
+
+    <div class="question-banner hidden" id="question-banner">
+      <span class="question-icon">❓</span>
+      <span id="question-text">The agent has a question.</span>
+    </div>
+
+    <div class="countdown-banner hidden" id="countdown-banner" role="alert">
+      <div class="countdown-main">
+        <span class="countdown-num" id="countdown-num">3</span>
+        <div class="countdown-copy"><strong>About to do this</strong><span id="countdown-text">Sending…</span></div>
+      </div>
+      <div class="countdown-actions">
+        <button class="btn-countdown-cancel" id="btn-countdown-cancel">Cancel</button>
+        <button class="btn-countdown-go" id="btn-countdown-go">Do it now</button>
+      </div>
+      <div class="countdown-bar" id="countdown-bar"></div>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="voice-preview hidden" id="voice-preview" aria-live="polite">
+        <div class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <span id="voice-text">Listening…</span>
+      </div>
+      <div class="input-wrapper">
+        <textarea id="chat-input" placeholder="Message Onyx..." rows="1" aria-label="Message Onyx"></textarea>
+        <button class="btn-mic" id="btn-mic" title="Talk to Onyx (Alt+Shift+V)" aria-label="Voice input" aria-pressed="false">
+          <span class="mic-rings" aria-hidden="true"></span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+        </button>
+        <button class="btn-send" id="btn-send" title="Send" aria-label="Send message">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5m-7 7l7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="input-hint-row">
+        <div class="input-hint" id="input-hint">Enter to send · Shift+Enter for a new line</div>
+        <button class="live-toggle" id="btn-live" aria-pressed="false" title="Live mode: keep listening — talk to start tasks and steer while Onyx works">
+          <span class="live-dot" aria-hidden="true"></span>Live
+        </button>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item" data-nav="chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="currentColor"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        <span>AGENT</span>
+      </button>
+      <button class="nav-item" data-nav="macros">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>TASKS</span>
+      </button>
+      <button class="nav-item" data-nav="history">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span>HISTORY</span>
+      </button>
+      <button class="nav-item" data-nav="settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span>SETTINGS</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ====== SCREEN: REPETITIVE TASKS ====== -->
+  <div id="screen-macros" class="screen">
+    <div class="macros-wrapper">
+      <div class="onyx-topbar">
+        <div class="onyx-logo-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="#0096FF"/><path d="M2 17l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none"/><path d="M2 12l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none" opacity="0.6"/></svg>
+          <span>Onyx AI</span>
+        </div>
+      </div>
+      <div class="macros-header-row">
+        <div>
+          <h1 class="macros-title">Repetitive Tasks</h1>
+          <p class="macros-desc">JSON automations with loop count &amp; timing. Replay without any LLM calls.</p>
+        </div>
+        <button class="btn-create-task" id="btn-new-json-task" title="Create New JSON Automation">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Task
+        </button>
+      </div>
+      <div class="tasks-toolbar">
+        <button class="btn-chip" id="btn-import-tasks" title="Import tasks from a JSON file">⬆ Import</button>
+        <button class="btn-chip" id="btn-export-tasks" title="Export all tasks to a JSON file">⬇ Export</button>
+        <input type="file" id="tasks-file-input" accept="application/json,.json" class="hidden">
+      </div>
+      <div id="macros-list" class="macros-list"></div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" data-nav="chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="currentColor"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        <span>AGENT</span>
+      </button>
+      <button class="nav-item" data-nav="macros">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>TASKS</span>
+      </button>
+      <button class="nav-item" data-nav="history">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span>HISTORY</span>
+      </button>
+      <button class="nav-item" data-nav="settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span>SETTINGS</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ====== SCREEN 4: HISTORY ====== -->
+  <div id="screen-history" class="screen">
+    <div class="history-wrapper">
+      <div class="onyx-topbar">
+        <div class="onyx-logo-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="#0096FF"/><path d="M2 17l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none"/><path d="M2 12l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none" opacity="0.6"/></svg>
+          <span>Onyx AI</span>
+        </div>
+      </div>
+      <h1 class="history-title">History</h1>
+      <p class="history-desc">Your recent conversations with Onyx.</p>
+      <input type="search" id="history-search" class="onyx-input history-search" placeholder="Search conversations">
+      <div id="history-list" class="history-list"></div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" data-nav="chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="currentColor"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        <span>AGENT</span>
+      </button>
+      <button class="nav-item" data-nav="macros">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>TASKS</span>
+      </button>
+      <button class="nav-item" data-nav="history">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span>HISTORY</span>
+      </button>
+      <button class="nav-item" data-nav="settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span>SETTINGS</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ====== SCREEN 5: SETTINGS ====== -->
+  <div id="screen-settings" class="screen">
+    <div class="settings-wrapper">
+      <div class="onyx-topbar">
+        <div class="onyx-logo-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="#0096FF"/><path d="M2 17l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none"/><path d="M2 12l10 5 10-5" stroke="#0096FF" stroke-width="1.5" fill="none" opacity="0.6"/></svg>
+          <span>Onyx AI</span>
+        </div>
+      </div>
+
+      <h1 class="settings-title">Settings</h1>
+      <p class="settings-desc">Model, safety and behaviour of your agent.</p>
+
+      <!-- Cognition -->
+      <div class="settings-card">
+        <div class="card-header">
+          <div class="card-header-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#0096FF" stroke-width="1.5"/><path d="M12 6v6l4 2" stroke="#0096FF" stroke-width="1.5"/></svg><span>Model</span></div>
+          <button class="btn-chip" id="btn-test-connection" title="Send a tiny test request">Test connection</button>
+        </div>
+        <div class="card-body">
+          <div class="setting-row-item">
+            <div><div class="row-title">Provider</div></div>
+            <select id="setting-provider" class="onyx-select compact">
+              <option value="groq">Groq</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="gemini">Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="custom">Self-hosted</option>
+            </select>
+          </div>
+          <div class="divider setting-baseurl-row hidden"></div>
+          <div class="setting-row-item setting-baseurl-row hidden">
+            <div><div class="row-title">Base URL</div></div>
+            <input type="text" id="setting-baseurl" class="onyx-input compact" style="max-width:200px" placeholder="http://localhost:11434" spellcheck="false">
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title" id="setting-apikey-label">API Key</div></div>
+            <div class="input-with-icon" style="max-width:200px">
+              <input type="password" id="setting-apikey" class="onyx-input compact" placeholder="sk-..." spellcheck="false">
+              <button class="input-icon-btn" id="setting-toggle-key" title="Show/hide key" aria-label="Show or hide API key">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Model</div><div class="row-value" id="setting-model-count">Type to search</div></div>
+            <div class="model-select-row">
+              <input type="text" id="setting-model" class="onyx-input compact" list="setting-model-list" placeholder="model id" spellcheck="false" autocomplete="off">
+              <datalist id="setting-model-list"></datalist>
+              <button class="btn-icon-sm" id="btn-refresh-models" title="Refresh models" aria-label="Refresh models"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg></button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Screenshots (vision)</div><div class="row-value">Send annotated screenshots to the model</div></div>
+            <select id="setting-vision" class="onyx-select compact">
+              <option value="auto">Auto</option>
+              <option value="on">Always</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Max Steps</div><div class="row-value">Model turns per task (5–100)</div></div>
+            <input type="number" id="setting-max-steps" class="onyx-input compact num-input" value="30" min="5" max="100">
+          </div>
+        </div>
+      </div>
+
+      <!-- Speed & voice (v3) -->
+      <div class="settings-card">
+        <div class="card-header">
+          <div class="card-header-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C6FF" stroke-width="1.8" stroke-linecap="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Speed &amp; voice</span></div>
+        </div>
+        <div class="card-body">
+          <div class="setting-row-item">
+            <div><div class="row-title">Thinking</div><div class="row-value">How long the model may reason before acting. Off is fastest.</div></div>
+            <div class="segmented" role="radiogroup" aria-label="Thinking" id="setting-thinking">
+              <button data-value="off" role="radio">Off</button><button data-value="low" role="radio">Low</button><button data-value="auto" role="radio">Model</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Action speed</div><div class="row-value">Pointer animation and pacing between actions</div></div>
+            <div class="segmented" role="radiogroup" aria-label="Action speed" id="setting-action-speed">
+              <button data-value="deliberate" role="radio">Calm</button><button data-value="balanced" role="radio">Balanced</button><button data-value="fast" role="radio">Fast</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Act while replying</div><div class="row-value">Stream the model's answer and start the first action early</div></div>
+            <label class="toggle-switch"><input type="checkbox" id="setting-streaming" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">On-page command bar</div><div class="row-value">Status, pause, steer and stop right on the page</div></div>
+            <label class="toggle-switch"><input type="checkbox" id="setting-command-bar" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Review before sending</div><div class="row-value">3-second countdown (with Cancel) before it sends, posts or publishes</div></div>
+            <label class="toggle-switch"><input type="checkbox" id="setting-countdown" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Read answers aloud</div><div class="row-value">Speak the final answer (uses your browser's voice)</div></div>
+            <label class="toggle-switch"><input type="checkbox" id="setting-speak"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Voice engine</div><div class="row-value">Browser speech is free but missing in some browsers (error "network"); your provider transcribes the audio instead</div></div>
+            <select id="setting-voice-engine" class="onyx-select compact">
+              <option value="auto">Auto</option>
+              <option value="browser">Browser speech</option>
+              <option value="provider">Your AI provider</option>
+            </select>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Voice language</div><div class="row-value">For the mic and Live mode</div></div>
+            <select id="setting-voice-lang" class="onyx-select compact">
+              <option value="">Browser default</option>
+              <option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option>
+              <option value="hi-IN">हिन्दी</option><option value="es-ES">Español</option><option value="fr-FR">Français</option>
+              <option value="de-DE">Deutsch</option><option value="pt-BR">Português (BR)</option><option value="it-IT">Italiano</option>
+              <option value="ja-JP">日本語</option><option value="ko-KR">한국어</option><option value="zh-CN">中文</option>
+              <option value="ar-SA">العربية</option><option value="ru-RU">Русский</option><option value="tr-TR">Türkçe</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security -->
+      <div class="settings-card">
+        <div class="card-header">
+          <div class="card-header-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 11V7a4 4 0 018 0v4" stroke="currentColor" stroke-width="1.5"/></svg><span>Safety</span></div>
+        </div>
+        <div class="card-body">
+          <div class="safety-options">
+            <label class="radio-option">
+              <input type="radio" name="safety" value="relaxed" checked>
+              <span class="radio-label"><strong>Relaxed</strong><small>Runs on its own; asks before purchases, deletions, payment fields and form submits on sensitive pages</small></span>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="safety" value="moderate">
+              <span class="radio-label"><strong>Moderate</strong><small>Same checks, plus a short cancellable preview before every action</small></span>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="safety" value="strict">
+              <span class="radio-label"><strong>Strict</strong><small>You approve every step that changes anything</small></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Behaviour -->
+      <div class="settings-card">
+        <div class="card-header">
+          <div class="card-header-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><span>Behaviour</span></div>
+        </div>
+        <div class="card-body">
+          <div class="setting-row-item">
+            <div><div class="row-title">Batch execution</div><div class="row-value">Several actions per model turn (faster, cheaper)</div></div>
+            <label class="toggle-switch"><input type="checkbox" id="settings-batch-enabled" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Native input</div><div class="row-value">Trusted mouse/keyboard events via the debugger (shows Chrome's debugging bar)</div></div>
+            <label class="toggle-switch"><input type="checkbox" id="setting-native-input"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Visual effects</div><div class="row-value">Aura, phantom cursor and highlights (off = faster)</div></div>
+            <label class="toggle-switch"><input type="checkbox" id="setting-visual-effects" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Desktop notifications</div><div class="row-value">When a task finishes or needs you and the panel is hidden</div></div>
+            <label class="toggle-switch"><input type="checkbox" id="setting-notifications" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="setting-row-item">
+            <div><div class="row-title">Memory</div><div class="row-value">Remember visited pages and task results for later recall</div></div>
+            <label class="toggle-switch"><input type="checkbox" id="setting-memory" checked><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat History -->
+      <div class="settings-card">
+        <div class="card-header">
+          <div class="card-header-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Chat History</span></div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="setting-chat-history" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="card-body">
+          <div class="setting-row-item">
+            <div><div class="row-title">Retention Period</div><div class="row-value">Auto-delete old conversations</div></div>
+            <select id="setting-retention" class="onyx-select compact">
+              <option value="1">1 day</option>
+              <option value="3">3 days</option>
+              <option value="5" selected>5 days</option>
+              <option value="7">7 days</option>
+              <option value="30">30 days</option>
+              <option value="90">90 days</option>
+              <option value="0">Never</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="settings-actions">
+        <button class="btn-save-settings" id="btn-save-settings">Save Changes</button>
+        <button class="btn-secondary" id="btn-clear-memory">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4z"/><circle cx="18" cy="6" r="2"/></svg>
+          Clear Agent Memory
+          <small>Remove remembered pages, notes and task results (500 entries max).</small>
+        </button>
+        <button class="btn-reset" id="btn-reset-extension">
+          Reset Everything
+          <small>Delete keys, settings, chats, tasks and memory.</small>
+        </button>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" data-nav="chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="currentColor"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        <span>AGENT</span>
+      </button>
+      <button class="nav-item" data-nav="macros">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>TASKS</span>
+      </button>
+      <button class="nav-item" data-nav="history">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span>HISTORY</span>
+      </button>
+      <button class="nav-item" data-nav="settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span>SETTINGS</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: JSON Task Editor / Runner -->
+  <div class="modal-backdrop hidden" id="modal-json-task">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0096FF" stroke-width="2"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
+          <h3 class="modal-title" id="modal-task-title">Configure Repetitive Task (JSON)</h3>
+        </div>
+        <button class="modal-close" id="btn-close-task-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="task-form-grid">
+          <div class="form-group">
+            <label class="form-label" for="task-input-name">Task Name</label>
+            <input type="text" id="task-input-name" class="modal-input" placeholder="e.g. Rate Episode 10/10 & Next">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="task-input-loops">Loop Count</label>
+            <input type="number" id="task-input-loops" class="modal-input" placeholder="25" min="1" max="10000" value="1">
+          </div>
+        </div>
+
+        <div class="task-form-grid">
+          <div class="form-group">
+            <label class="form-label" for="task-input-step-delay">Step Delay (ms)</label>
+            <input type="number" id="task-input-step-delay" class="modal-input" placeholder="600" min="0" step="50" value="600">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="task-input-loop-delay">Loop Delay (ms)</label>
+            <input type="number" id="task-input-loop-delay" class="modal-input" placeholder="1200" min="0" step="100" value="1200">
+          </div>
+        </div>
+
+        <label class="checkbox-row"><input type="checkbox" id="task-input-stop-on-error"> Stop on first error</label>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="task-input-json">Steps JSON</label>
+            <button class="btn-format-json" id="btn-format-task-json" type="button">Beautify JSON</button>
+          </div>
+          <textarea id="task-input-json" class="modal-textarea-code" rows="9" spellcheck="false"></textarea>
+        </div>
+        <div class="task-json-hint">
+          💡 Each step: <code>action</code> (click, type, select, hover, scroll, wait, press_keys, navigate) plus a target —
+          <code>text</code> (visible label, most robust), <code>selector</code> (CSS) or <code>id</code> (mark id from the latest page scan).
+          Optional: <code>text</code>/<code>value</code> for type/select, <code>ms</code> for wait, <code>delayMs</code> per step.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-cancel-task">Cancel</button>
+        <button class="btn-play-modal" id="btn-run-task-modal">▶ Run Loop</button>
+        <button class="btn-primary" id="btn-save-task-modal">Save Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Loop Progress Floating Card -->
+  <div class="loop-progress-card hidden" id="loop-progress-card">
+    <div class="loop-progress-header">
+      <div class="loop-progress-title">
+        <span class="loop-pulse-dot"></span>
+        <span id="loop-progress-name">Running Loop Task...</span>
+      </div>
+      <button class="btn-stop-loop" id="btn-stop-loop-card">Stop</button>
+    </div>
+    <div class="loop-progress-bar-bg">
+      <div class="loop-progress-bar-fill" id="loop-progress-fill"></div>
+    </div>
+    <div class="loop-progress-meta">
+      <span id="loop-progress-counter">Loop 1/1</span>
+      <span id="loop-progress-step-desc">Step 1/1</span>
+    </div>
+  </div>
+
+  <a id="download-anchor" class="hidden"></a>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
