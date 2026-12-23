@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Onyx AI Agent",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "A fast, voice-ready AI agent that operates web pages for you. Supports Groq, OpenRouter, Gemini, OpenAI and self-hosted (OpenAI-compatible) APIs.",
   "minimum_chrome_version": "116",
   "permissions": [

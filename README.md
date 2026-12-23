@@ -4,7 +4,7 @@
   <p><strong>Your browser, now an autonomous agent.</strong> Describe any task in plain English — Onyx reads the page, plans, and acts: clicking, typing, navigating, reading and working across tabs, while you stay in control.</p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-3.1.0-blue.svg" alt="Version 3.1.0">
+    <img src="https://img.shields.io/badge/version-3.2.0-blue.svg" alt="Version 3.2.0">
     <img src="https://img.shields.io/badge/issues-welcome-brightgreen.svg" alt="Issues welcome">
     <img src="https://img.shields.io/badge/License-PolyForm%20Strict%201.0.0-lightgrey.svg" alt="License: PolyForm Strict 1.0.0">
     <img src="https://img.shields.io/badge/Manifest-V3-orange.svg" alt="Chrome MV3">
@@ -41,12 +41,14 @@
 - **Context compression** — only the latest page snapshot and screenshot are kept, older tool output is truncated, and a running "progress so far" log keeps long tasks on track.
 
 ### Seeing the page
-- **Set-of-Mark element list** — top 200 interactive elements, scored and numbered, including **shadow DOM**, **same-origin iframes** and JS "div buttons" (`cursor:pointer`).
+- **Smart element picking** — on big pages Onyx lists the 60–90 controls that matter for *your task* and what's on screen, instead of a generic 200. Repeated buttons say what they belong to (`"Add to cart" in "Product 437"`), popups come first, duplicates are merged, and `find` searches everything that wasn't listed. After the first look only *changes* are sent. Can be switched off in Settings (classic list).
+- **Stable ids, safe clicks** — a control keeps its number while the page lives. If a site reuses a row for something else (YouTube, long feeds), Onyx notices and looks for the original instead of clicking the wrong one.
+- **Set-of-Mark numbering** — every control is numbered, including **shadow DOM**, **same-origin iframes** and JS "div buttons" (`cursor:pointer`).
 - **Annotated screenshots (vision)** — numbered badges drawn on the screenshot match the element ids. Mode: Auto (only when needed, for vision-capable models), Always, or Off; automatically falls back to text-only if a model rejects images.
 - **Readable extraction** (`read_page`) — headings, lists and **tables as Markdown**.
 
 ### Actions
-`click` · `type` · `select` · `hover` · `scroll` (page or inner containers, `to: top|bottom`) · `press_keys` · `click_coordinate` · `drag_and_drop` · `read` · `read_page` · `look` · `annotate` · `clear_annotations` · `wait` · `wait_for` (text/element) · `navigate` · `go_back` · `go_forward` · `reload` · `open_tab` · `switch_tab` · `close_tab` · `list_tabs` · `copy_to_clipboard` · `remember` · `search_memory` · `ask_user` · `request_permission` · `execute_loop` · `save_macro` · `done`
+`click` · `type` · `select` · `hover` · `scroll` (page or inner containers, `to: top|bottom`) · `press_keys` · `click_coordinate` · `drag_and_drop` · `read` · `read_page` · `find` · `look` · `annotate` · `clear_annotations` · `wait` · `wait_for` (text/element) · `navigate` · `go_back` · `go_forward` · `reload` · `open_tab` · `switch_tab` · `close_tab` · `list_tabs` · `copy_to_clipboard` · `remember` · `search_memory` · `ask_user` · `request_permission` · `execute_loop` · `save_macro` · `done`
 
 - **Native input mode (optional)** — real, trusted mouse/keyboard events via the Chrome DevTools Protocol for sites that ignore synthetic events.
 
@@ -144,6 +146,14 @@ Side Panel ⇄ (port) ⇄ Background service worker ⇄ (tabs.sendMessage) ⇄ C
 ---
 
 ## Changelog
+
+### 3.2.0 — faster *and* more accurate on heavy pages
+- **Smart element picking:** task-aware ranking, card labels for repeated buttons, popup detection, merged duplicates, shortened links, and a `find` action for everything else.
+- **Change-only updates:** a full list once per page (refreshed regularly), then only what changed. The unchanged beginning lets providers reuse their prompt cache.
+- **Check and continue:** when the model can predict a visible result ("1 item in cart"), Onyx verifies it and carries on without another model call. It must not have been true beforehand, and follow-up actions go through the same safety checks.
+- **Players, counters and animations** no longer hold up the next step; new loading spinners are still waited for.
+- **Fixed:** results shown outside the main area (a cart counter in the header, a toast) weren't reported to the model; clicking a number could hit the wrong item after a list was re-used or re-ordered.
+- **Measured** (v3.1 → 3.2, test pages with 400–8,000 controls): right control identifiable from its own line in 4 → 19 of 19 tasks. YouTube search page: ~4,000 → ~1,700 tokens for the first view. No real model was involved in these measurements.
 
 ### 3.1.0
 - **Fixed: text typed twice in Discord** (and other Slate-based editors): "yo" became "yoyo". Text is now inserted with exactly one method at a time, verified before trying the next. Clearing and appending in rich editors also work properly. Tested against real Slate, Lexical and plain editable boxes.

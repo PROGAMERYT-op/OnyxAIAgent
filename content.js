@@ -1,5 +1,5 @@
 // =============================================================================
-// Onyx AI Agent — Content Script (v3)
+// Onyx AI Agent — Content Script (v3.2)
 // Smart DOM extraction (Set-of-Mark), action execution and agent visuals.
 // Runs in the page's isolated world. Injected on demand by background.js.
 // =============================================================================
@@ -25,8 +25,14 @@
   // ---------------------------------------------------------------------------
   // State
   // ---------------------------------------------------------------------------
-  let elementMap = new Map();   // markId -> Element
-  let elementMeta = new Map();  // markId -> { tag, text } (to re-find detached elements)
+  // Ids are stable: an element keeps its number for as long as this page lives,
+  // so the model can keep using ids it saw earlier and we can send only changes.
+  let elementMap = new Map();   // markId -> Element (everything ever listed)
+  let elementMeta = new Map();  // markId -> { tag, text, ctx, card, href } (to re-find / verify elements)
+  let idOf = new WeakMap();     // Element -> markId
+  let nextId = 1;
+  let listedIds = [];           // ids in the latest list (for screenshot badges)
+  const DOC_ID = Math.random().toString(36).slice(2, 10);
   let visualEnabled = true;
   // v3 speed: cosmetic waits (cursor glide, click pulse) scale with `motion`,
   // functional waits (letting frameworks react) scale more gently with `beatF`.
@@ -66,7 +72,10 @@
   const SKIP_READ_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG', 'CANVAS', 'IFRAME', 'OBJECT', 'EMBED', 'HEAD', 'META', 'LINK', 'INPUT', 'TEXTAREA']);
   const OWN_UI_IDS = new Set(['ai-agent-aura', 'ai-agent-phantom-cursor', 'ai-agent-marks', 'ai-agent-custom-styles', 'onyx-bar-host', 'onyx-annot-host']);
 
-  const MAX_ELEMENTS = 200;
+  const MAX_ELEMENTS = 200;     // classic mode
+  const SMART_LIMIT = 60;       // smart mode: usual list size...
+  const SMART_LIMIT_MAX = 90;   // ...stretched when the screen itself is dense
+  const SAME_NAME_OFFSCREEN = 5;
   const MAX_TEXT_LENGTH = 80;
 
   // ---------------------------------------------------------------------------
@@ -345,8 +354,9 @@
     hideMarks();
     marksContainer = document.createElement('div');
     marksContainer.id = 'ai-agent-marks';
-    for (const [id, el] of elementMap) {
-      if (!el.isConnected || !isInViewport(el)) continue;
+    for (const id of listedIds) {
+      const el = elementMap.get(id);
+      if (!el || !el.isConnected || !isInViewport(el)) continue;
       const r = topRect(el);
       const m = document.createElement('div');
       m.textContent = id;
@@ -471,37 +481,346 @@
     return d;
   }
 
-  function extractInteractiveElements() {
+  function idFor(el) {
+    let id = idOf.get(el);
+    if (!id) { id = nextId++; idOf.set(el, id); }
+    elementMap.set(id, el);
+    return id;
+  }
+
+  // Describe an element and remember enough to recognise it later.
+  function register(el, inFrame, extra = {}) {
+    const id = idFor(el);
+    const d = getElementDescriptor(el, id, inFrame);
+    if (extra.ctx) d.ctx = extra.ctx;
+    elementMeta.set(id, { tag: d.tag, text: d.text || '', ctx: extra.ctx || '', card: extra.card || null, href: el.tagName === 'A' ? el.href : '' });
+    return d;
+  }
+
+  function pruneElementMap() {
+    if (elementMap.size < 1500) return;
+    for (const [id, el] of elementMap) if (!el.isConnected) { elementMap.delete(id); elementMeta.delete(id); }
+  }
+
+  const wordsOf = (v) => String(v || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  const stem = (w) => (w.length > 3 && /^[a-z]+s$/.test(w) && !w.endsWith('ss') ? w.slice(0, -1) : w);
+  const STOP = new Set('a an the to of in on at for from and or with this that these it its is are be me my i you your please can could will then now do'.split(' '));
+  function keywords(text) {
+    return [...new Set(wordsOf(text).filter(w => !STOP.has(w)).map(stem))].slice(0, 40);
+  }
+
+  // Cheap label for scoring (innerText is far too slow for thousands of elements).
+  function quickName(el) {
+    const aria = el.getAttribute('aria-label');
+    if (aria && aria.trim()) return aria.trim().slice(0, 160);
+    if (!/^(INPUT|TEXTAREA|SELECT|IMG)$/.test(el.tagName)) {
+      const t = (el.textContent || '').slice(0, 400).replace(/\s+/g, ' ').trim();
+      if (t) return t.slice(0, 160);
+    }
+    return accessibleName(el).replace(/\s+/g, ' ').trim().slice(0, 160);
+  }
+
+  const parentOf = (n) => n.parentElement || (n.getRootNode && n.getRootNode().host) || null; // crosses shadow roots
+  function composedContains(a, b) {
+    for (let n = b; n; n = parentOf(n)) if (n === a) return true;
+    return false;
+  }
+
+  // The text that identifies a card/row: its heading, else a title-like bit, else its first words.
+  function cardLabel(card, ownName) {
+    const own = norm(ownName);
+    const pick = (e) => {
+      const t = (e && (e.textContent || '').replace(/\s+/g, ' ').trim()) || '';
+      return t && norm(t) !== own ? t.slice(0, 60) : '';
+    };
+    try {
+      if (/^(TR)$/.test(card.tagName) || card.getAttribute('role') === 'row') {
+        for (const c of card.children) { const t = pick(c); if (t) return t; }
+      }
+      const h = pick(card.querySelector('h1,h2,h3,h4,h5,h6,[role="heading"]'));
+      if (h) return h;
+      const t = pick(card.querySelector('[id*="title" i],[class*="title" i],strong,b'));
+      if (t) return t;
+      for (const link of [...card.querySelectorAll('a[href]')].slice(0, 4)) { const l = pick(link); if (l) return l; }
+    } catch (e) { /* ignore */ }
+    const text = (card.textContent || '').slice(0, 300).replace(/\s+/g, ' ').trim();
+    return text && norm(text) !== own ? text.slice(0, 60) : '';
+  }
+
+  // "Add to cart" ×500 is useless on its own. For every repeated name, climb to
+  // the largest ancestor that still contains just ONE control with that name —
+  // that's its card/row — and use the card's label as context.
+  function addContext(items) {
+    const byName = new Map();
+    for (const it of items) { if (!it.name) continue; const l = byName.get(it.name); l ? l.push(it) : byName.set(it.name, [it]); }
+    const labels = new Map();
+    // A whole section isn't a card: labelling its controls with the first heading
+    // inside it would be misleading.
+    const sized = new Map();
+    const cardSized = (n) => {
+      if (!sized.has(n)) sized.set(n, n.querySelectorAll('a[href],button,[role="button"],input').length <= 14);
+      return sized.get(n);
+    };
+    for (const group of byName.values()) {
+      if (group.length < 2) continue;
+      const seen = new Map(); // ancestor -> how many of this name it contains
+      const paths = group.map(it => {
+        const path = [];
+        for (let n = parentOf(it.el), k = 0; n && k < 14 && n !== document.body; n = parentOf(n), k++) { path.push(n); seen.set(n, (seen.get(n) || 0) + 1); }
+        return path;
+      });
+      group.forEach((it, i) => {
+        it.repeated = true;
+        let card = null;
+        for (const n of paths[i]) { if (seen.get(n) !== 1 || !cardSized(n)) break; card = n; }
+        if (!card) return;
+        const key = labels.get(card) || labels.set(card, new Map()).get(card);
+        if (!key.has(it.name)) key.set(it.name, cardLabel(card, it.name));
+        it.card = card;
+        it.ctx = key.get(it.name);
+      });
+    }
+    return byName;
+  }
+
+  // Topmost element at a point, looking inside shadow roots.
+  function hitTest(x, y) {
+    let root = document, found = null;
+    for (let i = 0; i < 12; i++) {
+      const h = root.elementFromPoint(x, y);
+      if (!h || h === found) break;
+      found = h;
+      if (!h.shadowRoot) break;
+      root = h.shadowRoot;
+    }
+    return found;
+  }
+
+  // Is a dialog/overlay covering the page? Judged by what is really on top, not
+  // by markup alone. Returns the covered candidates, or null when nothing is.
+  function findOverlay(items) {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const visible = items.filter(it => it.vis && !it.inFrame);
+    const covered = new Set(), covers = new Map();
+    for (const it of visible) {
+      const r = it.r;
+      const x = (Math.max(0, r.x) + Math.min(vw, r.x + r.w)) / 2, y = (Math.max(0, r.y) + Math.min(vh, r.y + r.h)) / 2;
+      const hit = hitTest(x, y);
+      if (!hit || isOwnNode(hit) || composedContains(it.el, hit) || composedContains(hit, it.el)) continue;
+      let layer = null;
+      for (let n = hit; n; n = parentOf(n)) {
+        if (n === document.body || n === document.documentElement) break;
+        if (covers.has(n)) { layer = n; break; }
+        const pos = getComputedStyle(n).position;
+        if (pos === 'fixed' || pos === 'absolute') {
+          const b = n.getBoundingClientRect();
+          const big = b.width * b.height >= vw * vh * 0.5;
+          if ((big || n.matches('dialog,[aria-modal="true"]')) && !composedContains(n, it.el)) { layer = n; break; }
+        }
+      }
+      if (layer) { covered.add(it); covers.set(layer, (covers.get(layer) || 0) + 1); }
+    }
+    if (!covered.size) return null;
+    const layers = [...covers.keys()];
+    const inLayer = (it) => layers.some(l => composedContains(l, it.el))
+      || !!(it.el.closest && it.el.closest('dialog[open],[aria-modal="true"],[role="dialog"],[role="alertdialog"]'));
+    const outside = visible.filter(it => !inLayer(it)).length;
+    if (covered.size < outside * 0.6) return null;
+    // Reachable: whatever is on top on screen, plus the rest of the dialog's own (scrolled) content.
+    const reachable = items.filter(it => !covered.has(it) && (it.vis || inLayer(it)));
+    return reachable.length ? { reachable, hidden: items.length - reachable.length } : null;
+  }
+
+  // One card often exposes the same thing three times (thumbnail, title, and a
+  // clickable wrapper). Keep the best-labelled one; the others stay findable.
+  function dropDuplicates(items) {
+    const drop = new Set();
+    const wrappers = new Set();
+    for (const it of items) {
+      for (let n = parentOf(it.el), k = 0; n && k < 8; n = parentOf(n), k++) wrappers.add(n);
+    }
+    const recent = []; // last few links, in document order
+    const here = location.href.split('#')[0];
+    const quality = (it) => (/^[\d:.,\s]*$/.test(it.name) ? 0 : Math.min(it.name.length, 60)) + (it.el.closest('h1,h2,h3,h4,h5,h6') ? 40 : 0) + (it.vis ? 100 : 0);
+    for (const it of items) {
+      const el = it.el, tag = el.tagName;
+      if (/^(DIV|SPAN|LI|P|TD|SECTION|ARTICLE|IMG|I)$/.test(tag) && !el.getAttribute('role') && !el.isContentEditable && !el.hasAttribute('onclick') && wrappers.has(el)) { drop.add(it); continue; }
+      if (tag !== 'A') continue;
+      const href = el.href || '';
+      if (href && !href.endsWith('#') && href.split('#')[0] !== here && !/^javascript:/i.test(href)) {
+        const same = recent.find(o => o.href === href && !drop.has(o.it));
+        if (same) {
+          if (quality(it) > quality(same.it)) { drop.add(same.it); same.it = it; } else drop.add(it);
+          continue;
+        }
+        recent.push({ href, it });
+        if (recent.length > 6) recent.shift();
+      }
+    }
+    return items.filter(it => !drop.has(it));
+  }
+
+  function scoreItems(items, kws) {
+    const N = items.length;
+    const df = new Map(kws.map(k => [k, 0]));
+    for (const it of items) {
+      const own = new Set(wordsOf(it.name).map(stem));
+      const around = it.ctx ? new Set(wordsOf(it.ctx).map(stem)) : null;
+      const text = `${it.name} ${it.ctx || ''}`.toLowerCase();
+      it.hits = [];
+      for (const k of kws) {
+        // Languages without spaces: fall back to substring matching.
+        const inOwn = own.has(k) || (/[^\x00-\x7f]/.test(k) && text.includes(k));
+        if (inOwn || (around && around.has(k))) { it.hits.push([k, inOwn]); df.set(k, df.get(k) + 1); }
+      }
+    }
+    const idf = (k) => Math.log((N + 1) / (df.get(k) + 1)) / Math.log(N + 1); // rare words count most
+    const vh = window.innerHeight;
+    for (const it of items) {
+      const tag = it.el.tagName;
+      let s = 0;
+      if (it.vis) s += 10;
+      else if (it.r.y > -vh && it.r.y < vh * 2) s += 3;
+      it.match = 0;
+      for (const [k, own] of it.hits) it.match += 16 * idf(k) + (own ? 4 * idf(k) : 0);
+      s += it.match;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || it.el.isContentEditable) s += 5;
+      else if (tag === 'BUTTON' || tag === 'A') s += 2;
+      if (it.name) s += 2;
+      if (it.name && !it.repeated) s += 5;
+      if (it.el.disabled) s -= 3;
+      it.score = s;
+    }
+  }
+
+  function toItems(candidates) {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    return candidates.map(({ el, inFrame }) => {
+      const r = topRect(el);
+      return { el, inFrame, r, name: quickName(el), vis: r.y < vh && r.y + r.h > 0 && r.x < vw && r.x + r.w > 0 };
+    });
+  }
+
+  // options: { smart, task, known } — `known` are ids the model already has.
+  function extractInteractiveElements({ smart = true, task = '', known = [] } = {}) {
     hideMarks();
-    elementMap = new Map();
-    elementMeta = new Map();
+    pruneElementMap();
     const candidates = collectCandidates();
+    const items = toItems(candidates);
+    const byReading = (a, b) => (Math.abs(a.r.y - b.r.y) < 8 ? a.r.x - b.r.x : a.r.y - b.r.y);
+    let pool = items, overlay = null, omitted = null, limit;
+    if (smart) {
+      const byName = addContext(items);
+      overlay = findOverlay(items);
+      if (overlay) pool = overlay.reachable;
+      pool = dropDuplicates(pool);
+      scoreItems(pool, keywords(task));
+      limit = Math.min(SMART_LIMIT_MAX, Math.max(SMART_LIMIT, pool.filter(it => it.vis).length + 15));
+      pool.sort((a, b) => b.score - a.score);
+      const perName = new Map(), top = [];
+      for (const it of pool) {
+        if (top.length >= limit) break;
+        if (!it.vis && it.repeated && it.match < 8 && pool.length > limit) {
+          const n = (perName.get(it.name) || 0) + 1;
+          perName.set(it.name, n);
+          if (n > SAME_NAME_OFFSCREEN) continue;
+        }
+        top.push(it);
+      }
+      if (pool.length > top.length) {
+        const shown = new Map();
+        top.forEach(it => shown.set(it.name, (shown.get(it.name) || 0) + 1));
+        omitted = {
+          count: pool.length - top.length,
+          names: [...byName].map(([n, l]) => [truncate(n, 40), l.length - (shown.get(n) || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 6)
+        };
+      }
+      pool = top;
+    } else {
+      for (const it of items) {
+        const tag = it.el.tagName.toLowerCase();
+        it.score = (it.vis ? 10 : 0) + (['button', 'a', 'input', 'textarea', 'select'].includes(tag) ? 5 : 0)
+          + (it.el.getAttribute('role') ? 3 : 0) + (it.el.getAttribute('aria-label') ? 2 : 0) + (it.name ? 2 : 0) - (it.el.disabled ? 3 : 0);
+      }
+      pool = items.slice().sort((a, b) => b.score - a.score).slice(0, MAX_ELEMENTS);
+    }
+    pool.sort(byReading);
+    const descriptors = pool.map(it => register(it.el, it.inFrame, it));
+    listedIds = descriptors.map(d => d.id);
 
-    const scored = candidates.map(({ el, inFrame }) => {
-      let score = 0;
-      if (isInViewport(el)) score += 10;
-      const tag = el.tagName.toLowerCase();
-      if (['button', 'a', 'input', 'textarea', 'select'].includes(tag)) score += 5;
-      if (el.getAttribute('role')) score += 3;
-      if (el.getAttribute('aria-label')) score += 2;
-      if (accessibleName(el).trim()) score += 2;
-      if (el.disabled) score -= 3;
-      return { el, inFrame, score };
-    });
-    scored.sort((a, b) => b.score - a.score);
+    // Things the model saw earlier: report what vanished, and re-describe the
+    // rest so any change (state, label, reused row) is noticed.
+    const gone = [], also = [];
+    const listed = new Set(listedIds);
+    const itemOf = known.length ? new Map(items.map(it => [it.el, it])) : null;
+    for (const id of known) {
+      if (listed.has(id)) continue;
+      const it = itemOf.get(elementMap.get(id));
+      if (!it) gone.push(id); // removed or no longer visible
+      else also.push(register(it.el, it.inFrame, it));
+    }
+    return { descriptors, totalCandidates: candidates.length, also, gone, omitted, overlay: overlay ? { hidden: overlay.hidden } : null };
+  }
 
-    // Keep the top N, then order them like the page reads (top-to-bottom).
-    const top = scored.slice(0, MAX_ELEMENTS).map(s => ({ ...s, r: topRect(s.el) }));
-    top.sort((a, b) => (Math.abs(a.r.y - b.r.y) < 8 ? a.r.x - b.r.x : a.r.y - b.r.y));
+  // find: search EVERY control on the page (and plain text), not just the list.
+  function findOnPage(query, max = 15) {
+    const items = toItems(collectCandidates());
+    addContext(items);
+    const q = norm(query);
+    const kws = keywords(query);
+    const N = items.length;
+    const df = new Map();
+    for (const it of items) {
+      const text = norm(`${it.name} ${it.ctx || ''}`);
+      const set = new Set(wordsOf(text).map(stem));
+      it.kw = kws.filter(k => set.has(k) || (k.length > 3 && text.includes(k)));
+      it.kw.forEach(k => df.set(k, (df.get(k) || 0) + 1));
+      it.phrase = !!q && text.includes(q);
+      it.exact = norm(it.name) === q;
+    }
+    for (const it of items) {
+      it.score = (it.exact ? 60 : 0) + (it.phrase ? 30 : 0) + (it.vis ? 2 : 0);
+      for (const k of it.kw) it.score += 4 + 16 * Math.log((N + 1) / (df.get(k) + 1)) / Math.log(N + 1);
+      if (kws.length && it.kw.length === kws.length) it.score += 20;
+    }
+    const hits = items.filter(it => it.phrase || it.kw.length).sort((a, b) => b.score - a.score);
+    const best = dropDuplicates(hits.slice(0, max * 3)).slice(0, max);
+    const texts = [];
+    if (q && document.body) {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node;
+      while (texts.length < 3 && (node = walker.nextNode())) {
+        if (!norm(node.nodeValue).includes(q)) continue;
+        const p = node.parentElement;
+        if (!p || SKIP_READ_TAGS.has(p.tagName) || isOwnUi(p) || p.closest(CLICKABLE_ANCESTOR) || !isVisible(p)) continue;
+        texts.push(truncate((p.textContent || '').replace(/\s+/g, ' ').trim(), 160));
+      }
+    }
+    return { elements: best.map(it => register(it.el, it.inFrame, it)), total: hits.length, texts };
+  }
 
-    const descriptors = top.map((item, i) => {
-      const id = i + 1;
-      elementMap.set(id, item.el);
-      const d = getElementDescriptor(item.el, id, item.inFrame);
-      elementMeta.set(id, { tag: d.tag, text: d.text || '' });
-      return d;
-    });
-    return { descriptors, totalCandidates: candidates.length };
+  // Is some text (or aria-label) currently visible on the page?
+  function textIsVisible(text) {
+    const q = norm(text);
+    if (!q || !document.body) return false;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!norm(node.nodeValue).includes(q)) continue;
+      const p = node.parentElement;
+      if (p && !SKIP_READ_TAGS.has(p.tagName) && !isOwnUi(p) && isVisible(p)) return true;
+    }
+    for (const el of document.querySelectorAll('[aria-label]')) {
+      if (norm(el.getAttribute('aria-label')).includes(q) && isVisible(el)) return true;
+    }
+    // Text split over several inline elements ("<b>1</b> item in cart").
+    return document.getElementsByTagName('*').length < 15000 && norm(document.body.innerText || '').includes(q);
+  }
+  function checkExpectation(x) {
+    if (x.url && !location.href.toLowerCase().includes(String(x.url).toLowerCase())) return false;
+    if (x.text && !textIsVisible(x.text)) return false;
+    if (x.gone && textIsVisible(x.gone)) return false;
+    return !!(x.url || x.text || x.gone);
   }
 
   function visibleTextExcerpt(max = 1500) {
@@ -630,17 +949,50 @@
     return null;
   }
 
+  // Virtualised lists (YouTube, feeds, big tables) reuse the same DOM node for a
+  // different item. Then the id would silently point at the wrong thing.
+  function wasReused(el, meta) {
+    if (meta.card && meta.ctx) {
+      if (!meta.card.isConnected || !composedContains(meta.card, el)) return cardLabelNow(el, meta) !== meta.ctx;
+      if (cardLabel(meta.card, quickName(el)) !== meta.ctx) return true;
+    }
+    return !!(meta.href && el.href !== meta.href && meta.text && norm(truncate(accessibleName(el))) !== norm(meta.text));
+  }
+  function cardLabelNow(el, meta) {
+    for (let n = parentOf(el), k = 0; n && k < 14; n = parentOf(n), k++) {
+      if (cardLabel(n, quickName(el)) === meta.ctx) return meta.ctx;
+    }
+    return '';
+  }
+  // Find the same control again after a re-render: same label AND same card.
+  // Returns null when that is ambiguous — better to re-read than click wrong.
+  function refind(meta) {
+    const want = norm(meta.text);
+    if (!want) return null;
+    const hits = [];
+    for (const el of document.querySelectorAll(SELECTOR)) {
+      if (el.tagName.toLowerCase() !== meta.tag || isOwnUi(el)) continue;
+      if (norm(truncate(accessibleName(el))) !== want || !isVisible(el)) continue;
+      if (meta.ctx && cardLabelNow(el, meta) !== meta.ctx) continue;
+      hits.push(el);
+      if (hits.length > 1 && !meta.href) return null;
+    }
+    if (hits.length > 1) return hits.find(h => h.href === meta.href) || null;
+    return hits[0] || null;
+  }
+
   function byId(id) {
     const markId = parseInt(id, 10);
     const el = elementMap.get(markId);
+    const meta = elementMeta.get(markId);
     // isConnected (not document.contains) so shadow-DOM / iframe elements
     // resolve: v1's document.contains() is always false for them.
-    if (el && el.isConnected) return el;
-    const meta = elementMeta.get(markId);
-    if (meta && meta.text) {
-      const again = findByText(meta.text, meta.tag);
+    if (el && el.isConnected && !(meta && wasReused(el, meta))) return el;
+    if (meta) {
+      const again = refind(meta);
       if (again) {
         elementMap.set(markId, again);
+        idOf.set(again, markId);
         return again;
       }
     }
@@ -652,7 +1004,7 @@
     if (typeof target === 'number' || (typeof target === 'string' && /^\d+$/.test(target))) {
       const el = byId(target);
       if (el) return el;
-      throw new Error(`Element #${target} not found — the page changed. Use an id from the latest element list.`);
+      throw new Error(`Element #${target} not found — it was removed or now shows something else. Use a current id, or find.`);
     }
     if (target.selector && typeof target.selector === 'string') {
       try {
@@ -663,6 +1015,8 @@
     if (target.id !== undefined && target.id !== null && target.id !== '') {
       const el = byId(target.id);
       if (el) return el;
+      // Known id whose element is gone/reused: don't guess by label.
+      if (elementMeta.has(parseInt(target.id, 10))) throw new Error(`Element #${target.id} not found — it was removed or now shows something else. Use a current id, or find.`);
     }
     const textTarget = target.text && typeof target.text === 'string' && !target.__typing ? target.text : (target.label || target.name);
     if (textTarget && typeof textTarget === 'string') {
@@ -794,8 +1148,17 @@
     if (typeof options.visual === 'boolean') visualEnabled = options.visual;
     if (options.speed) setSpeed(options.speed);
     navPending = false;
+    busyBefore = busyCount();
+    watchChanges();
 
     switch (type) {
+      case 'find': {
+        const query = String(params.query ?? params.text ?? '').trim();
+        if (!query) return { success: false, error: 'find needs a "query".' };
+        const r = findOnPage(query);
+        return { success: true, message: r.elements.length ? `${r.total} match(es)` : 'No matching control', elements: r.elements, texts: r.texts, total: r.total };
+      }
+
       case 'annotate': {
         const shape = String(params.shape || 'circle').toLowerCase();
         const label = params.label || params.note || params.description || '';
@@ -1247,12 +1610,18 @@
             if (typeof request.visual === 'boolean') visualEnabled = request.visual;
             if (request.speed) setSpeed(request.speed);
             if (request.agentActive) { agentActiveHere = true; showAgentUI(); }
-            const { descriptors, totalCandidates } = extractInteractiveElements();
+            const { descriptors, totalCandidates, also, gone, omitted, overlay } = extractInteractiveElements({ smart: request.smart !== false, task: request.task || '', known: request.known || [] });
             sendResponse({
               success: true,
               data: {
                 elements: descriptors,
                 totalCandidates,
+                docId: DOC_ID,
+                also,
+                gone,
+                omitted,
+                overlay,
+                changedText: takeChangedText(),
                 pageInfo: getPageInfo(),
                 sensitive: isSensitivePage(),
                 elementCount: descriptors.length,
@@ -1264,7 +1633,7 @@
           }
 
           case 'ensureIndexed':
-            if (!elementMap.size) extractInteractiveElements();
+            if (!elementMap.size) extractInteractiveElements({ smart: false }); // saved loops may use plain reading-order ids
             sendResponse({ success: true, data: { count: elementMap.size } });
             break;
 
@@ -1303,6 +1672,20 @@
             hideMarks();
             if (request.action === 'cleanup') { agentActiveHere = false; bar.finish(); }
             sendResponse({ success: true });
+            break;
+
+          case 'describe': {
+            const elements = [];
+            for (const id of (request.ids || []).slice(0, 20)) {
+              const el = byId(id);
+              if (el) elements.push(getElementDescriptor(el, Number(id), el.ownerDocument !== document));
+            }
+            sendResponse({ success: true, data: { elements } });
+            break;
+          }
+
+          case 'checkExpect':
+            sendResponse({ success: true, data: { met: checkExpectation(request.expect || {}) } });
             break;
 
           case 'waitForSettle':
@@ -1390,6 +1773,47 @@
 
   // Resolve when the page stops changing: no DOM mutations for quietMs (or
   // maxMs elapsed). Reports early if a navigation started.
+  // Remember what an action changed, wherever it is on the page (a cart counter in
+  // the header, a toast...), so the next view can report it.
+  let watch = null; // { mo, hits: Map(node -> count) }
+  function watchChanges() {
+    if (watch) watch.mo.disconnect();
+    const hits = new Map();
+    const mo = new MutationObserver(muts => {
+      for (const m of muts) {
+        if (hits.size > 300 && !hits.has(m.target)) continue;
+        if (!isOwnNode(m.target)) hits.set(m.target, (hits.get(m.target) || 0) + 1);
+      }
+    });
+    try { mo.observe(document.documentElement, { subtree: true, childList: true, characterData: true }); } catch (e) { return; }
+    watch = { mo, hits };
+  }
+  function takeChangedText() {
+    if (!watch) return [];
+    watch.mo.disconnect();
+    const hits = watch.hits;
+    watch = null;
+    const out = [];
+    for (const [node, count] of hits) {
+      if (out.length >= 6) break;
+      const el = node.nodeType === 1 ? node : node.parentElement;
+      if (count > 6 || !el || !el.isConnected || SKIP_READ_TAGS.has(el.tagName) || !isVisible(el)) continue; // tickers aren't results
+      const t = (el.textContent || '').slice(0, 400).replace(/\s+/g, ' ').trim();
+      if (t.length < 2 || t.length > 160 || out.includes(t)) continue; // big containers show up in the list/text instead
+      out.push(t);
+    }
+    return out;
+  }
+
+  let busyBefore = 0; // visible loading indicators before the latest action
+  function busyCount() {
+    let n = 0;
+    for (const el of document.querySelectorAll('[aria-busy="true"],[role="progressbar"],[class*="spinner" i],[class*="skeleton" i],[class*="loading" i]')) {
+      if (n > 20) break;
+      if (!isOwnNode(el) && isVisible(el) && isInViewport(el)) n++;
+    }
+    return n;
+  }
   function waitForSettle(quietMs = 220, maxMs = 2000) {
     quietMs = Math.max(50, Math.min(Number(quietMs) || 220, 2000));
     maxMs = Math.max(quietMs, Math.min(Number(maxMs) || 2000, 10000));
@@ -1398,8 +1822,17 @@
       const start = performance.now();
       const startUrl = location.href;
       let last = start, done = false;
+      // Counters, players and animations change the same node over and over; that
+      // isn't "still loading". Only a node's first few changes reset the clock.
+      const changes = new Map();
       const mo = new MutationObserver(muts => {
-        for (const m of muts) if (!isOwnNode(m.target)) { last = performance.now(); return; }
+        const batch = new Set();
+        for (const m of muts) if (!isOwnNode(m.target)) batch.add(m.target);
+        for (const n of batch) {
+          const c = (changes.get(n) || 0) + 1;
+          changes.set(n, c);
+          if (c <= 2) last = performance.now();
+        }
       });
       try {
         mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -1415,6 +1848,8 @@
         const now = performance.now();
         if (navPending) return finish({ navigating: true });
         if (document.readyState === 'loading' && now - start < maxMs) return;
+        // A loading indicator that wasn't there before the action: keep waiting.
+        if (now - last >= quietMs && now - start < maxMs && busyCount() > busyBefore) return;
         if (now - last >= quietMs) finish({ settled: true, waitedMs: Math.round(now - start), urlChanged: location.href !== startUrl });
         else if (now - start >= maxMs) finish({ settled: false, waitedMs: Math.round(now - start), urlChanged: location.href !== startUrl });
       }, 30);
@@ -1785,7 +2220,7 @@
       agentAura?.remove();
       agentCursor?.remove();
       document.getElementById('ai-agent-custom-styles')?.remove();
-      try { bar.remove(); annot.removeAll(); } catch (e) { /* ignore */ }
+      try { watch?.mo.disconnect(); bar.remove(); annot.removeAll(); } catch (e) { /* ignore */ }
       window.removeEventListener('beforeunload', markNav, true);
       window.removeEventListener('pagehide', markNav, true);
       window.removeEventListener('keydown', onKeyActivity, true);

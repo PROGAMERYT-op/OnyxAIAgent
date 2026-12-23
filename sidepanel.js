@@ -13,7 +13,7 @@ let config = {
   provider: null, apiKey: null, model: null, customUrl: null, providerKeys: {},
   safetyLevel: 'relaxed', maxSteps: 30, chatHistoryEnabled: true, historyRetentionDays: 5,
   batchEnabled: true, visionMode: 'auto', nativeInput: false, visualEffects: true, notifications: true, memoryEnabled: true,
-  thinking: 'off', actionSpeed: 'balanced', streaming: true, countdownReview: true, commandBar: true, speakReplies: false
+  thinking: 'off', actionSpeed: 'balanced', streaming: true, countdownReview: true, commandBar: true, speakReplies: false, smartPick: true
 };
 let configLoaded = false;
 let allModels = [];
@@ -107,6 +107,7 @@ const els = {
   settingActionSpeed: $('#setting-action-speed'),
   settingStreaming: $('#setting-streaming'),
   settingCommandBar: $('#setting-command-bar'),
+  settingSmartPick: $('#setting-smart-pick'),
   settingCountdown: $('#setting-countdown'),
   settingSpeak: $('#setting-speak'),
   settingVoiceLang: $('#setting-voice-lang'),
@@ -748,7 +749,7 @@ function updateInputMode() {
 // ---------------------------------------------------------------------------
 const ACTION_ICONS = {
   click: '🖱️', click_coordinate: '🎯', type: '⌨️', scroll: '📜', navigate: '🔗', go_back: '⬅️', go_forward: '➡️',
-  reload: '🔄', select: '📋', read: '👁️', read_page: '📖', hover: '👆', wait: '⏳', wait_for: '⏳',
+  reload: '🔄', select: '📋', read: '👁️', read_page: '📖', find: '🔎', look: '📸', annotate: '✏️', clear_annotations: '🧽', hover: '👆', wait: '⏳', wait_for: '⏳',
   press_keys: '🎹', drag_and_drop: '↕️', open_tab: '📂', switch_tab: '🔀', close_tab: '❌', list_tabs: '🗂️',
   copy_to_clipboard: '📋', request_permission: '🛡️', ask_user: '❓', save_macro: '⚡', search_memory: '🧠',
   remember: '📝', execute_loop: '🔁', configure_repetitive_task: '🔁', done: '✅'
@@ -813,6 +814,7 @@ function handleAgentDone(msg) {
     if (s.tokens) parts.push(`${formatTokens(s.tokens)} tokens`);
     if (s.durationMs) parts.push(`${(s.durationMs / 1000).toFixed(1)}s`);
     if (s.earlyStarts) parts.push(`⚡ ${s.earlyStarts} early start${s.earlyStarts === 1 ? '' : 's'}`);
+    if (s.turnsSaved) parts.push(`✓ ${s.turnsSaved} model call${s.turnsSaved === 1 ? '' : 's'} saved`);
     statsLine = `<div class="done-stats">${escapeHTML(parts.join(' · '))}</div>`;
   }
   container.innerHTML = `
@@ -1273,6 +1275,7 @@ function openSettingsScreen() {
   setSegmented(els.settingActionSpeed, config.actionSpeed || 'balanced');
   els.settingStreaming.checked = config.streaming !== false;
   els.settingCommandBar.checked = config.commandBar !== false;
+  els.settingSmartPick.checked = config.smartPick !== false;
   els.settingCountdown.checked = config.countdownReview !== false;
   els.settingSpeak.checked = config.speakReplies === true;
   els.settingVoiceLang.value = localStorage.getItem('onyxVoiceLang') || '';
@@ -1355,6 +1358,7 @@ els.btnSaveSettings.addEventListener('click', () => {
     actionSpeed: getSegmented(els.settingActionSpeed) || 'balanced',
     streaming: els.settingStreaming.checked,
     commandBar: els.settingCommandBar.checked,
+    smartPick: els.settingSmartPick.checked,
     countdownReview: els.settingCountdown.checked,
     speakReplies: els.settingSpeak.checked,
     chatHistoryEnabled: els.settingChatHistory.checked,
@@ -1389,7 +1393,7 @@ function resetLocalState() {
     provider: null, apiKey: null, model: null, customUrl: null, providerKeys: {},
     safetyLevel: 'relaxed', maxSteps: 30, chatHistoryEnabled: true, historyRetentionDays: 5,
     batchEnabled: true, visionMode: 'auto', nativeInput: false, visualEffects: true, notifications: true, memoryEnabled: true,
-    thinking: 'off', actionSpeed: 'balanced', streaming: true, countdownReview: true, commandBar: true, speakReplies: false
+    thinking: 'off', actionSpeed: 'balanced', streaming: true, countdownReview: true, commandBar: true, speakReplies: false, smartPick: true
   };
   conversationHistory = [];
   allModels = [];
